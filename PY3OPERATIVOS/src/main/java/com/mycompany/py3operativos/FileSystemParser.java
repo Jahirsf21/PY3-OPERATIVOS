@@ -5,11 +5,7 @@
 package com.mycompany.py3operativos;
 
 /**
- * Analizador y validador de la estructura de discos del sistema de archivos ({@code .fs}).
- * <p>
- * Centraliza la lógica destinada a interpretar y verificar la integridad de las
- * estructuras almacenadas en un archivo de disco.
- * </p>
+ * Valida la estructura de los discos {@code .fs}.
  *
  * @author Deislher Sánchez Funez
  * @author Natalia Granados Rosales

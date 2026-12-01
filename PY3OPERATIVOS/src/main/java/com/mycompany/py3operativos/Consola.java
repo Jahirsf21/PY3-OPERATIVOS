@@ -7,12 +7,7 @@ package com.mycompany.py3operativos;
 import java.util.Scanner;
 
 /**
- * Consola interactiva de línea de comandos para operar sobre el sistema de archivos.
- * <p>
- * Gestiona el ciclo de lectura y despacho de comandos, la visualización del prompt
- * según el estado de carga del disco y la validación previa de los comandos que
- * requieren un disco cargado.
- * </p>
+ * Consola interactiva de comandos del sistema de archivos.
  *
  * @author Deislher Sánchez Funez
  * @author Natalia Granados Rosales
@@ -25,11 +20,8 @@ public class Consola {
     private boolean discoCargado = false;
 
     /**
-     * Muestra en la salida estándar el prompt de la consola.
-     * <p>
-     * Si hay un disco cargado, despliega el formato
-     * {@code usuario@disco:ruta> }; de lo contrario, muestra {@code > }.
-     * </p>
+     * Muestra el prompt: {@code usuario@disco:ruta> } si hay disco cargado, o
+     * {@code > } si no.
      */
     private void mostrarPrompt() {
         if (discoCargado) {
@@ -40,14 +32,16 @@ public class Consola {
     }
 
     /**
-     * Determina si un comando requiere que exista un disco cargado para ejecutarse.
+     * Indica si un comando necesita un disco cargado.
      *
-     * @param comando nombre del comando ingresado por el usuario.
-     * @return {@code true} si el comando requiere un disco cargado; {@code false} en caso contrario.
+     * @param comando nombre del comando.
+     * @return {@code true} si necesita un disco cargado.
      */
     private boolean requiereDisco(String comando) {
         return switch (comando) {
-            case "useradd", "groupadd", "passwd", "su", "whoami", "pwd", "mkdir", "rm", "mv", "ls", "cd", "whereis", "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFCB", "infoFS", "note" ->
+            case "useradd", "groupadd", "passwd", "su", "whoami", "pwd", "mkdir", "rm", "mv", "ls", "cd", "whereis",
+                    "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFCB", "infoFS",
+                    "note" ->
                 true;
             default ->
                 false;
@@ -55,12 +49,7 @@ public class Consola {
     }
 
     /**
-     * Inicia el ciclo principal de ejecución de la consola interactiva.
-     * <p>
-     * Lee comandos desde la entrada estándar, valida si requieren un disco cargado
-     * y despacha cada comando reconocido hasta recibir {@code exit} o alcanzar
-     * el fin de la entrada.
-     * </p>
+     * Lee y ejecuta comandos hasta recibir {@code exit}.
      */
     public void iniciar() {
         Scanner scanner = new Scanner(System.in);
@@ -142,34 +131,34 @@ public class Consola {
     }
 
     /**
-     * Establece el nombre del usuario activo que se mostrará en el prompt.
+     * Establece el usuario activo.
      *
-     * @param nombreUsuario nombre del usuario actual.
+     * @param nombreUsuario nombre del usuario.
      */
     public void setNombreUsuario(String nombreUsuario) {
         this.nombreUsuario = nombreUsuario;
     }
 
     /**
-     * Establece el nombre del disco actual que se mostrará en el prompt.
+     * Establece el disco actual.
      *
-     * @param nombreDisco nombre o ruta del archivo de disco.
+     * @param nombreDisco nombre o ruta del disco.
      */
     public void setNombreDisco(String nombreDisco) {
         this.nombreDisco = nombreDisco;
     }
 
     /**
-     * Marca el estado de la consola indicando que ya existe un disco cargado.
+     * Marca que hay un disco cargado.
      */
     public void setDiscoCargado() {
         this.discoCargado = true;
     }
 
     /**
-     * Establece la ruta del directorio actual que se mostrará en el prompt.
+     * Establece el directorio actual.
      *
-     * @param rutaActual ruta del directorio de trabajo actual.
+     * @param rutaActual ruta del directorio actual.
      */
     public void setRutaActual(String rutaActual) {
         this.rutaActual = rutaActual;
