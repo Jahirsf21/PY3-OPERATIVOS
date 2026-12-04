@@ -6,12 +6,7 @@ package com.mycompany.py3operativos;
 import java.io.File;
 
 /**
- * Punto de entrada principal de la aplicación del sistema de archivos.
- * <p>
- * Procesa los argumentos de línea de comandos para iniciar la consola sin disco
- * o validar la existencia y extensión ({@code .fs}) de un disco antes de iniciar
- * la ejecución.
- * </p>
+ * Punto de entrada de la aplicación del sistema de archivos.
  *
  * @author Deislher Sánchez Funez
  * @author Natalia Granados Rosales
@@ -19,14 +14,10 @@ import java.io.File;
 public class Main {
 
     /**
-     * Ejecuta la aplicación según los argumentos recibidos por línea de comandos.
-     * <p>
-     * Sin argumentos inicia la consola directamente. Con un argumento valida que
-     * tenga extensión {@code .fs} y corresponda a un archivo existente antes de
-     * asignarlo a la consola e iniciarla. Con más de un argumento informa un error.
-     * </p>
+     * Inicia la consola, opcionalmente con un disco {@code .fs} recibido como
+     * argumento.
      *
-     * @param args argumentos de línea de comandos; opcionalmente el nombre o ruta de un archivo de disco {@code .fs}.
+     * @param args nombre o ruta del disco {@code .fs} (opcional).
      */
     public static void main(String[] args) {
         Consola consola = new Consola();
