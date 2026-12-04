@@ -4,13 +4,25 @@
  */
 package com.mycompany.py3operativos;
 
+import com.mycompany.py3operativos.estructuras.MBR;
+
 /**
  * Valida la estructura de los discos {@code .fs}.
  *
  * @author Deislher Sánchez Funez
  * @author Natalia Granados Rosales
  */
-public class FileSystemParser {
+public class ParserDisco {
+
+    /**
+     * Verifica que el MBR tenga la firma MBRND.
+     *
+     * @param mbr MBR leído del disco.
+     * @return true si la firma es válida.
+     */
+    public boolean validarMBR(MBR mbr) {
+        return mbr.getFirma().equals("MBRND");
+    }
 
     /*
      * public static boolean validarSistemaArchivos (String nombreDisco) {
