@@ -109,14 +109,8 @@ public class AsignacionEnlazada implements Asignacion {
         fcb.setTamaño(0);
     }
 
-    /**
-     * Obtiene los bloques del archivo en orden.
-     *
-     * @param fcb FCB del archivo.
-     * @return números de bloque, del primero al último.
-     * @throws IOException si falla la lectura.
-     */
-    private int[] obtenerBloques(FCB fcb) throws IOException {
+    @Override
+    public int[] obtenerBloques(FCB fcb) throws IOException {
         int tamañoBloque = disco.getTamañoBloque();
         int tamañoPuntero = 4;
         int[] bloques = new int[fcb.getCantidadBloques()];

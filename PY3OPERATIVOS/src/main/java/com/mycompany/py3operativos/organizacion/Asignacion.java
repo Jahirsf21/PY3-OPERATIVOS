@@ -52,4 +52,13 @@ public interface Asignacion {
      * @throws IOException si falla la lectura o la escritura.
      */
     void liberarBloques(FCB fcb) throws IOException;
+
+    /**
+     * Obtiene los bloques de datos del archivo, en orden.
+     *
+     * @param fcb FCB del archivo.
+     * @return números de los bloques de datos.
+     * @throws IOException si falla la lectura.
+     */
+    int[] obtenerBloques(FCB fcb) throws IOException;
 }

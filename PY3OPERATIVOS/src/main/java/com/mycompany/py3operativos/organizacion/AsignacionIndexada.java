@@ -114,6 +114,19 @@ public class AsignacionIndexada implements Asignacion {
         fcb.setTamaño(0);
     }
 
+    @Override
+    public int[] obtenerBloques(FCB fcb) throws IOException {
+        int[] bloques = new int[fcb.getCantidadBloques()];
+        if (bloques.length == 0) {
+            return bloques;
+        }
+        int[] entradas = leerIndice(fcb.getBloqueInicio());
+        for (int i = 0; i < bloques.length; i++) {
+            bloques[i] = entradas[i];
+        }
+        return bloques;
+    }
+
     /**
      * Lee el bloque índice y devuelve sus entradas.
      *

@@ -16,6 +16,10 @@ import java.io.Console;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -156,10 +160,10 @@ public class Consola {
                     }
                     case "chmod" -> {
                     }
-                    case "viewFilesOpen" -> {
-                    }
-                    case "viewFCB" -> {
-                    }
+                    case "viewFilesOpen", "viewFileOpen" ->
+                        viewFilesOpen();
+                    case "viewFCB" ->
+                        viewFCB(partes);
                     case "infoFS" -> {
                     }
 
@@ -548,6 +552,88 @@ public class Consola {
     }
 
     /**
+     * Muestra los archivos abiertos de la tabla del sistema.
+     */
+    private void viewFilesOpen() {
+        ArrayList<ArchivoAbierto> archivos = sistema.getArchivosAbiertos().getArchivos();
+        System.out.println("Total de archivos abiertos: " + archivos.size());
+        for (ArchivoAbierto archivo : archivos) {
+            String aperturas = archivo.getCantidadAperturas() + " aperturas";
+            if (archivo.getCantidadAperturas() == 1) {
+                aperturas = "1 apertura";
+            }
+            System.out.println("  " + archivo.getRuta() + " (" + aperturas + ")");
+        }
+    }
+
+    /**
+     * Muestra los atributos del FCB de un archivo o directorio del directorio actual.
+     *
+     * @param partes comando y nombre del archivo.
+     * @throws IOException si falla la lectura.
+     */
+    private void viewFCB(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: viewFCB filename");
+            return;
+        }
+        String nombre = partes[1];
+        directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+        int id = sistema.getDirectorios().buscar(directorioActual, nombre);
+        if (id == -1) {
+            System.out.println("Error: " + nombre + " no existe.");
+            return;
+        }
+        FCB fcb = sistema.getTablaFCB().leer(id);
+        Usuario dueño = sistema.getTablaUsuarios().leer(fcb.getUid());
+        Grupo grupo = sistema.getTablaGrupos().leer(fcb.getGid());
+        ArchivoAbierto abierto = sistema.getArchivosAbiertos().buscar(id);
+        int estrategia = sistema.getSuperBloque().getEstrategia();
+        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
+
+        String tipo = "archivo";
+        if (fcb.getTipo() == 2) {
+            tipo = "directorio";
+        }
+        String nombreDueño = String.valueOf(fcb.getUid());
+        if (dueño != null) {
+            nombreDueño = dueño.getNombreUsuario();
+        }
+        String nombreGrupo = String.valueOf(fcb.getGid());
+        if (grupo != null) {
+            nombreGrupo = grupo.getNombre();
+        }
+        String estado = "cerrado";
+        if (abierto != null) {
+            estado = "abierto (" + abierto.getCantidadAperturas() + ")";
+        }
+
+        System.out.printf("%-18s %s%n", "Nombre:", nombre);
+        System.out.printf("%-18s %d%n", "FCB:", fcb.getId());
+        System.out.printf("%-18s %s%n", "Tipo:", tipo);
+        System.out.printf("%-18s %s%n", "Dueño:", nombreDueño);
+        System.out.printf("%-18s %s%n", "Grupo:", nombreGrupo);
+        System.out.printf("%-18s %d%d%n", "Permisos:", fcb.getPermisosDueño(), fcb.getPermisosGrupo());
+        System.out.printf("%-18s %d bytes%n", "Tamaño:", fcb.getTamaño());
+        System.out.printf("%-18s %d%n", "Referencias:", fcb.getCantidadReferencias());
+        System.out.printf("%-18s %s%n", "Creado:", formatearFecha(fcb.getFechaCreacion()));
+        System.out.printf("%-18s %s%n", "Modificado:", formatearFecha(fcb.getFechaModificacion()));
+        System.out.printf("%-18s %s%n", "Último acceso:", formatearFecha(fcb.getFechaAcceso()));
+        System.out.printf("%-18s %s%n", "Estado:", estado);
+        System.out.printf("%-18s %s%n", "Asignación:", nombresEstrategia[estrategia]);
+        if (estrategia == 2) {
+            System.out.printf("%-18s %d%n", "Bloque índice:", fcb.getBloqueInicio());
+        } else {
+            System.out.printf("%-18s %d%n", "Bloque inicial:", fcb.getBloqueInicio());
+        }
+        if (estrategia == 1) {
+            System.out.printf("%-18s %d%n", "Bloque final:", fcb.getBloqueFinal());
+        }
+        System.out.printf("%-18s %d%n", "Cantidad bloques:", fcb.getCantidadBloques());
+        System.out.printf("%-18s %s%n", "Bloques:", Arrays.toString(sistema.getAsignacion().obtenerBloques(fcb)));
+    }
+
+    /**
      * Muestra el prompt: {@code usuario@nombreFS:ruta> } si hay disco cargado, o
      * {@code > } si no.
      *
@@ -572,7 +658,8 @@ public class Consola {
     private boolean requiereDisco(String comando) {
         return switch (comando) {
             case "useradd", "groupadd", "passwd", "su", "whoami", "pwd", "mkdir", "rm", "mv", "ls", "cd", "whereis",
-                    "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFCB", "infoFS",
+                    "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFileOpen", "viewFCB",
+                    "infoFS",
                     "note" ->
                 true;
             default ->
@@ -847,6 +934,17 @@ public class Consola {
         archivo.setPuntero(contenido.length);
         fcb.setFechaAcceso(System.currentTimeMillis());
         sistema.getTablaFCB().escribir(fcb);
+    }
+
+    /**
+     * Convierte una fecha guardada en milisegundos en texto, por ejemplo "05/12/2026 14:32:10".
+     *
+     * @param milisegundos milisegundos desde 1970.
+     * @return la fecha en texto.
+     */
+    private String formatearFecha(long milisegundos) {
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+        return formato.format(Instant.ofEpochMilli(milisegundos).atZone(ZoneId.systemDefault()));
     }
 
     /**

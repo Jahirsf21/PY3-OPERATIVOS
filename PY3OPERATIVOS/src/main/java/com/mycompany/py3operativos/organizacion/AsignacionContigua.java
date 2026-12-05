@@ -101,6 +101,15 @@ public class AsignacionContigua implements Asignacion {
         fcb.setTamaño(0);
     }
 
+    @Override
+    public int[] obtenerBloques(FCB fcb) throws IOException {
+        int[] bloques = new int[fcb.getCantidadBloques()];
+        for (int i = 0; i < bloques.length; i++) {
+            bloques[i] = fcb.getBloqueInicio() + i;
+        }
+        return bloques;
+    }
+
     /**
      * Escribe el contenido en bloques seguidos.
      *
@@ -120,4 +129,3 @@ public class AsignacionContigua implements Asignacion {
         }
     }
 }
-
