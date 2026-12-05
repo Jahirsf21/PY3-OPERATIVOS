@@ -143,6 +143,15 @@ public class SistemaArchivos {
     }
 
     /**
+     * Obtiene el bitmap de FCB.
+     *
+     * @return bitmap de FCB.
+     */
+    public Bitmap getBitmapFCB() {
+        return bitmapFCB;
+    }
+
+    /**
      * Obtiene la tabla de FCB.
      *
      * @return tabla de FCB.

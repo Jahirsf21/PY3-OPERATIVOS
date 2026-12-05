@@ -10,6 +10,7 @@ import com.mycompany.py3operativos.estructuras.EntradaDirectorio;
 import com.mycompany.py3operativos.estructuras.FCB;
 import com.mycompany.py3operativos.estructuras.GestorDirectorios;
 import com.mycompany.py3operativos.estructuras.Grupo;
+import com.mycompany.py3operativos.estructuras.SuperBloque;
 import com.mycompany.py3operativos.estructuras.TablaGrupos;
 import com.mycompany.py3operativos.estructuras.Usuario;
 import java.io.Console;
@@ -164,8 +165,8 @@ public class Consola {
                         viewFilesOpen();
                     case "viewFCB" ->
                         viewFCB(partes);
-                    case "infoFS" -> {
-                    }
+                    case "infoFS" ->
+                        infoFS();
 
                     case "note" -> {
                     }
@@ -213,9 +214,9 @@ public class Consola {
         sistema = nuevo;
         cambiarUsuario(sistema.getTablaUsuarios().leer(0));
 
-        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
+        String[] estrategias = { "secuencial", "lista", "índice" };
         System.out.println("Disco " + ruta + " creado: " + tamañoMB + " MB, bloques de " + tamañoBloque
-                + " B, asignación " + nombresEstrategia[estrategia] + ".");
+                + " B, asignación " + estrategias[estrategia] + ".");
     }
 
     /**
@@ -590,7 +591,7 @@ public class Consola {
         Grupo grupo = sistema.getTablaGrupos().leer(fcb.getGid());
         ArchivoAbierto abierto = sistema.getArchivosAbiertos().buscar(id);
         int estrategia = sistema.getSuperBloque().getEstrategia();
-        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
+        String[] estrategias = { "secuencial", "lista", "índice" };
 
         String tipo = "archivo";
         if (fcb.getTipo() == 2) {
@@ -621,7 +622,7 @@ public class Consola {
         System.out.printf("%-18s %s%n", "Modificado:", formatearFecha(fcb.getFechaModificacion()));
         System.out.printf("%-18s %s%n", "Último acceso:", formatearFecha(fcb.getFechaAcceso()));
         System.out.printf("%-18s %s%n", "Estado:", estado);
-        System.out.printf("%-18s %s%n", "Asignación:", nombresEstrategia[estrategia]);
+        System.out.printf("%-18s %s%n", "Asignación:", estrategias[estrategia]);
         if (estrategia == 2) {
             System.out.printf("%-18s %d%n", "Bloque índice:", fcb.getBloqueInicio());
         } else {
@@ -632,6 +633,32 @@ public class Consola {
         }
         System.out.printf("%-18s %d%n", "Cantidad bloques:", fcb.getCantidadBloques());
         System.out.printf("%-18s %s%n", "Bloques:", Arrays.toString(sistema.getAsignacion().obtenerBloques(fcb)));
+    }
+
+    /**
+     * Muestra el nombre, el tamaño y el espacio usado y disponible del sistema de
+     * archivos.
+     */
+    private void infoFS() {
+        SuperBloque superBloque = sistema.getSuperBloque();
+        int tamañoBloque = superBloque.getTamañoBloque();
+        int bloques = superBloque.getCantidadBloques();
+        int bloquesUsados = sistema.getBitmapBloques().getOcupados();
+        long tamaño = (long) bloques * tamañoBloque;
+        long usado = (long) bloquesUsados * tamañoBloque;
+        long disponible = tamaño - usado;
+        double MB = 1024 * 1024;
+        String[] estrategias = { "secuencial", "lista", "índice" };
+
+        System.out.println("Nombre del FileSystem: " + superBloque.getNombre());
+        System.out.printf("Tamaño: %.2f MB%n", tamaño / MB);
+        System.out.printf("Espacio utilizado: %.2f MB%n", usado / MB);
+        System.out.printf("Disponible: %.2f MB%n", disponible / MB);
+        System.out.println("Tamaño de bloque: " + tamañoBloque + " bytes");
+        System.out.println("Bloques: " + bloquesUsados + " usados de " + bloques);
+        System.out
+                .println("FCB: " + sistema.getBitmapFCB().getOcupados() + " usados de " + superBloque.getCantidadFCB());
+        System.out.println("Asignación: " + estrategias[superBloque.getEstrategia()]);
     }
 
     /**
