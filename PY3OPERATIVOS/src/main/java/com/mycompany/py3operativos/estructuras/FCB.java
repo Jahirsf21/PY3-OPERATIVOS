@@ -31,7 +31,7 @@ public class FCB {
     private int bloqueFinal;
 
     /**
-     * Crea el FCB de un archivo o directorio nuevo, vacío y sin bloques.
+     * Crea el FCB de un archivo o directorio nuevo.
      *
      * @param id            número del FCB en la tabla.
      * @param tipo          1 = archivo, 2 = directorio.
@@ -224,7 +224,7 @@ public class FCB {
     }
 
     /**
-     * Obtiene la cantidad de entradas de directorio que apuntan a este FCB.
+     * Obtiene la cantidad de referencias.
      *
      * @return cantidad de referencias.
      */
@@ -233,7 +233,7 @@ public class FCB {
     }
 
     /**
-     * Cambia la cantidad de entradas de directorio que apuntan a este FCB.
+     * Cambia la cantidad de referencias.
      *
      * @param cantidadReferencias cantidad de referencias.
      */

@@ -24,7 +24,7 @@ public class AsignacionContigua implements Asignacion {
     private int inicioDatos;
 
     /**
-     * Crea la asignación contigua sobre la zona de datos del disco.
+     * Crea la asignación contigua.
      *
      * @param disco         disco donde están los bloques.
      * @param bitmapBloques bitmap de bloques.
@@ -102,8 +102,7 @@ public class AsignacionContigua implements Asignacion {
     }
 
     /**
-     * Escribe el contenido en bloques seguidos; el último bloque se rellena con
-     * ceros.
+     * Escribe el contenido en bloques seguidos.
      *
      * @param inicio    primer bloque donde se escribe.
      * @param contenido contenido completo del archivo.

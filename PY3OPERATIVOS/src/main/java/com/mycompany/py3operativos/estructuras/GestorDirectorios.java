@@ -94,7 +94,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Agrega una entrada al final de un directorio.
+     * Agrega una entrada a un directorio.
      *
      * @param directorio FCB del directorio.
      * @param nombre     nombre de la entrada.
@@ -112,8 +112,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Elimina una entrada: la última entrada pasa a su lugar y el directorio se
-     * achica.
+     * Elimina una entrada de un directorio.
      *
      * @param directorio FCB del directorio.
      * @param nombre     nombre de la entrada.
@@ -134,7 +133,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Crea un directorio con sus entradas "." y ".." y lo agrega a su padre.
+     * Crea un directorio dentro de otro.
      *
      * @param padre         FCB del directorio padre.
      * @param nombre        nombre del directorio nuevo.
@@ -172,7 +171,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Crea el directorio raíz en el FCB 0, con "." y ".." apuntando a sí mismo.
+     * Crea el directorio raíz.
      *
      * @param uid           usuario dueño.
      * @param gid           grupo.
@@ -197,8 +196,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Busca el FCB de una ruta absoluta (empieza con "/") o relativa al directorio
-     * actual.
+     * Busca el FCB de una ruta absoluta o relativa.
      *
      * @param ruta   ruta que se busca.
      * @param actual FCB del directorio actual.
@@ -228,7 +226,7 @@ public class GestorDirectorios {
     }
 
     /**
-     * Arma la ruta absoluta de un directorio subiendo por ".." hasta la raíz.
+     * Obtiene la ruta absoluta de un directorio.
      *
      * @param directorio FCB del directorio.
      * @return ruta absoluta, por ejemplo "/user/ana".

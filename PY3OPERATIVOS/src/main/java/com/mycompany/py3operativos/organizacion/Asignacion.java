@@ -26,8 +26,7 @@ public interface Asignacion {
     boolean inicializar(FCB fcb) throws IOException;
 
     /**
-     * Guarda el contenido completo del archivo y actualiza su ubicación y tamaño en
-     * el FCB.
+     * Guarda el contenido completo del archivo.
      *
      * @param fcb       FCB del archivo.
      * @param contenido contenido completo del archivo.

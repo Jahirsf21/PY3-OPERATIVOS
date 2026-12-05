@@ -24,7 +24,7 @@ public class AsignacionIndexada implements Asignacion {
     private int inicioDatos;
 
     /**
-     * Crea la asignación indexada sobre la zona de datos del disco.
+     * Crea la asignación indexada.
      *
      * @param disco         disco donde están los bloques.
      * @param bitmapBloques bitmap de bloques.
@@ -150,8 +150,7 @@ public class AsignacionIndexada implements Asignacion {
     }
 
     /**
-     * Escribe cada pedazo del contenido en el bloque de su entrada; el último
-     * bloque se rellena con ceros.
+     * Escribe el contenido en los bloques del índice.
      *
      * @param entradas  números de bloque de cada pedazo.
      * @param contenido contenido completo del archivo.

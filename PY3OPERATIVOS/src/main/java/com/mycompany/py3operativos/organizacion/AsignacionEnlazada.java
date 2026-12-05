@@ -24,7 +24,7 @@ public class AsignacionEnlazada implements Asignacion {
     private int inicioDatos;
 
     /**
-     * Crea la asignación enlazada sobre la zona de datos del disco.
+     * Crea la asignación enlazada.
      *
      * @param disco         disco donde están los bloques.
      * @param bitmapBloques bitmap de bloques.
@@ -110,8 +110,7 @@ public class AsignacionEnlazada implements Asignacion {
     }
 
     /**
-     * Sigue los punteros desde el primer bloque y devuelve los bloques del archivo
-     * en orden.
+     * Obtiene los bloques del archivo en orden.
      *
      * @param fcb FCB del archivo.
      * @return números de bloque, del primero al último.
@@ -132,8 +131,7 @@ public class AsignacionEnlazada implements Asignacion {
     }
 
     /**
-     * Escribe en cada bloque su pedazo del contenido y el número del bloque
-     * siguiente (-1 en el último).
+     * Escribe el contenido en los bloques de la lista.
      *
      * @param bloques   bloques del archivo, en orden.
      * @param contenido contenido completo del archivo.

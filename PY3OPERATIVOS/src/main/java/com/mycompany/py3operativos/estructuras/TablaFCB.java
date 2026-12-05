@@ -21,7 +21,7 @@ public class TablaFCB {
     private Bitmap bitmapFCB;
 
     /**
-     * Crea la tabla de FCB sobre su zona del disco.
+     * Crea la tabla de FCB.
      *
      * @param disco          disco donde está la tabla.
      * @param inicioTablaFCB bloque donde empieza la tabla.
@@ -53,7 +53,7 @@ public class TablaFCB {
     }
 
     /**
-     * Escribe un FCB en el disco sin tocar los demás FCB de su bloque.
+     * Escribe un FCB en el disco.
      *
      * @param fcb FCB que se escribe.
      * @throws IOException si falla la lectura o la escritura.
@@ -70,7 +70,7 @@ public class TablaFCB {
     }
 
     /**
-     * Crea un FCB nuevo en el primer lugar libre de la tabla.
+     * Crea un FCB nuevo.
      *
      * @param tipo          1 = archivo, 2 = directorio.
      * @param uid           usuario dueño.
@@ -92,7 +92,7 @@ public class TablaFCB {
     }
 
     /**
-     * Libera un FCB y deja sus 64 bytes en cero.
+     * Elimina un FCB.
      *
      * @param id número del FCB.
      * @throws IOException si falla la lectura o la escritura.
