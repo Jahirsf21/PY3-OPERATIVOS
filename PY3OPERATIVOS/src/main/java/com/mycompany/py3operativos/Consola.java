@@ -5,6 +5,9 @@
 package com.mycompany.py3operativos;
 
 import com.mycompany.py3operativos.estructuras.FCB;
+import com.mycompany.py3operativos.estructuras.GestorDirectorios;
+import com.mycompany.py3operativos.estructuras.Grupo;
+import com.mycompany.py3operativos.estructuras.TablaGrupos;
 import com.mycompany.py3operativos.estructuras.Usuario;
 import java.io.Console;
 import java.io.File;
@@ -67,13 +70,7 @@ public class Consola {
                 String contraseña = leerContraseña("Contraseña: ");
                 Usuario usuario = sistema.getTablaUsuarios().buscar(nombre);
                 if (usuario != null && usuario.verificarContraseña(contraseña)) {
-                    FCB raiz = sistema.getTablaFCB().leer(0);
-                    FCB home = sistema.getDirectorios().resolverRuta("/user/" + nombre, raiz);
-                    usuarioActual = usuario;
-                    directorioActual = home;
-                    if (home == null) {
-                        directorioActual = raiz;
-                    }
+                    cambiarUsuario(usuario);
                     return true;
                 }
                 System.out.println("Usuario o contraseña incorrectos.");
@@ -109,20 +106,20 @@ public class Consola {
                     continue;
                 }
                 switch (comando) {
-                    case "exit" ->
-                        enEjecucion = false;
                     case "format" ->
                         format(partes);
-                    case "useradd" -> {
-                    }
-                    case "groupadd" -> {
-                    }
-                    case "passwd" -> {
-                    }
-                    case "su" -> {
-                    }
-                    case "whoami" -> {
-                    }
+                    case "exit" ->
+                        enEjecucion = false;
+                    case "useradd" ->
+                        useradd(partes);
+                    case "groupadd" ->
+                        groupadd(partes);
+                    case "passwd" ->
+                        passwd(partes);
+                    case "su" ->
+                        su(partes);
+                    case "whoami" ->
+                        whoami();
                     case "pwd" -> {
                     }
                     case "mkdir" -> {
@@ -133,8 +130,8 @@ public class Consola {
                     }
                     case "ls" -> {
                     }
-                    case "clear" -> {
-                    }
+                    case "clear" ->
+                        clear();
                     case "cd" -> {
                     }
                     case "whereis" -> {
@@ -180,6 +177,200 @@ public class Consola {
     }
 
     /**
+     * Crea un disco nuevo con los datos que pide al usuario, lo monta y entra como
+     * root.
+     *
+     * @param partes comando y, opcionalmente, el nombre del archivo .fs.
+     * @throws IOException si falla la creación del disco.
+     */
+    private void format(String[] partes) throws IOException {
+        String ruta = solicitarArchivo(partes);
+        if (ruta == null) {
+            return;
+        }
+        String nombre = solicitarNombreFS();
+        int tamañoMB = solicitarTamañoMB();
+        int tamañoBloque = solicitarTamañoBloque();
+        int estrategia = solicitarEstrategia();
+        String contraseña = solicitarContraseñaNueva();
+
+        if (sistema != null) {
+            sistema.desmontar();
+            sistema = null;
+        }
+        SistemaArchivos nuevo = new SistemaArchivos();
+        nuevo.formatear(ruta, nombre, tamañoMB, tamañoBloque, estrategia, contraseña);
+        sistema = nuevo;
+        cambiarUsuario(sistema.getTablaUsuarios().leer(0));
+
+        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
+        System.out.println("Disco " + ruta + " creado: " + tamañoMB + " MB, bloques de " + tamañoBloque
+                + " B, asignación " + nombresEstrategia[estrategia] + ".");
+    }
+
+    /**
+     * Crea un usuario con su grupo y su HOME; solo lo puede usar un usuario con
+     * privilegios.
+     *
+     * @param partes comando y nombre de usuario.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void useradd(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: useradd username");
+            return;
+        }
+        if (usuarioActual.getGid() != 0) {
+            System.out.println("Error: solo un usuario con privilegios puede crear usuarios.");
+            return;
+        }
+        String nombreUsuario = partes[1];
+        GestorDirectorios directorios = sistema.getDirectorios();
+        if (!directorios.validarNombre(nombreUsuario)) {
+            System.out.println("Error: el nombre de usuario debe tener hasta 28 caracteres, sin tildes, ñ ni /.");
+            return;
+        }
+        if (sistema.getTablaUsuarios().buscar(nombreUsuario) != null) {
+            System.out.println("Error: el usuario " + nombreUsuario + " ya existe.");
+            return;
+        }
+
+        String nombreCompleto = solicitarNombreCompleto();
+        String contraseña = solicitarContraseñaNueva();
+        int gid = solicitarGrupo(nombreUsuario);
+        if (gid == -1) {
+            System.out.println("Error: la tabla de grupos está llena.");
+            return;
+        }
+        Usuario usuario = sistema.getTablaUsuarios().crear(nombreUsuario, nombreCompleto, contraseña, gid);
+        if (usuario == null) {
+            System.out.println("Error: la tabla de usuarios está llena.");
+            return;
+        }
+
+        FCB raiz = sistema.getTablaFCB().leer(0);
+        FCB user = directorios.resolverRuta("/user", raiz);
+        FCB home = directorios.crearDirectorio(user, nombreUsuario, usuario.getUid(), gid, 7, 5);
+        String grupo = sistema.getTablaGrupos().leer(gid).getNombre();
+        if (home == null) {
+            System.out.println(
+                    "Usuario " + nombreUsuario + " creado (grupo " + grupo + "), pero no se pudo crear su HOME.");
+        } else {
+            System.out.println(
+                    "Usuario " + nombreUsuario + " creado (grupo " + grupo + ", HOME /user/" + nombreUsuario + ").");
+        }
+    }
+
+    /**
+     * Crea un grupo; solo lo puede usar un usuario con privilegios.
+     *
+     * @param partes comando y nombre del grupo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void groupadd(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: groupadd group_name");
+            return;
+        }
+        if (usuarioActual.getGid() != 0) {
+            System.out.println("Error: solo un usuario con privilegios puede crear grupos.");
+            return;
+        }
+        String nombre = partes[1];
+        if (!sistema.getDirectorios().validarNombre(nombre)) {
+            System.out.println("Error: el nombre del grupo debe tener hasta 28 caracteres, sin tildes, ñ ni /.");
+            return;
+        }
+        TablaGrupos tablaGrupos = sistema.getTablaGrupos();
+        if (tablaGrupos.buscar(nombre) != null) {
+            System.out.println("Error: el grupo " + nombre + " ya existe.");
+            return;
+        }
+        Grupo grupo = tablaGrupos.crear(nombre);
+        if (grupo == null) {
+            System.out.println("Error: la tabla de grupos está llena.");
+            return;
+        }
+        System.out.println("Grupo " + nombre + " creado (gid " + grupo.getGid() + ").");
+    }
+
+    /**
+     * Cambia la contraseña de un usuario: la propia, o la de cualquiera si tiene
+     * privilegios.
+     *
+     * @param partes comando y nombre de usuario.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void passwd(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: passwd username");
+            return;
+        }
+        String nombre = partes[1];
+        Usuario usuario = sistema.getTablaUsuarios().buscar(nombre);
+        if (usuario == null) {
+            System.out.println("Error: el usuario " + nombre + " no existe.");
+            return;
+        }
+        if (usuario.getUid() != usuarioActual.getUid() && usuarioActual.getGid() != 0) {
+            System.out.println("Error: solo un usuario con privilegios puede cambiar la contraseña de otro usuario.");
+            return;
+        }
+        usuario.setContraseña(solicitarContraseñaNueva());
+        sistema.getTablaUsuarios().escribir(usuario);
+        if (usuario.getUid() == usuarioActual.getUid()) {
+            usuarioActual = usuario;
+        }
+        System.out.println("Contraseña de " + nombre + " cambiada.");
+    }
+
+    /**
+     * Cambia al usuario indicado (root si no se indica) después de pedir su
+     * contraseña.
+     *
+     * @param partes comando y, opcionalmente, el nombre de usuario.
+     * @throws IOException si falla la lectura.
+     */
+    private void su(String[] partes) throws IOException {
+        String nombre = "root";
+        if (partes.length > 1) {
+            nombre = partes[1];
+        }
+        Usuario usuario = sistema.getTablaUsuarios().buscar(nombre);
+        if (usuario == null) {
+            System.out.println("Error: el usuario " + nombre + " no existe.");
+            return;
+        }
+        String contraseña = leerContraseña("Contraseña: ");
+        if (!usuario.verificarContraseña(contraseña)) {
+            System.out.println("Error: contraseña incorrecta.");
+            return;
+        }
+        cambiarUsuario(usuario);
+    }
+
+    /**
+     * Muestra el nombre de usuario y el nombre completo del usuario actual.
+     */
+    private void whoami() {
+        System.out.println("username: " + usuarioActual.getNombreUsuario());
+        System.out.println("Full name: " + usuarioActual.getNombreCompleto());
+    }
+
+    /**
+     * Limpia la pantalla de la consola.
+     *
+     * @throws IOException si no se puede limpiar la pantalla.
+     */
+    private void clear() throws IOException {
+        try {
+            new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
      * Muestra el prompt: {@code usuario@nombreFS:ruta> } si hay disco cargado, o
      * {@code > } si no.
      *
@@ -210,40 +401,6 @@ public class Consola {
             default ->
                 false;
         };
-    }
-
-    /**
-     * Crea un disco nuevo con los datos que pide al usuario, lo monta y entra como
-     * root.
-     *
-     * @param partes comando y, opcionalmente, el nombre del archivo .fs.
-     * @throws IOException si falla la creación del disco.
-     */
-    private void format(String[] partes) throws IOException {
-        String ruta = solicitarArchivo(partes);
-        if (ruta == null) {
-            return;
-        }
-        String nombre = solicitarNombreFS();
-        int tamañoMB = solicitarTamañoMB();
-        int tamañoBloque = solicitarTamañoBloque();
-        int estrategia = solicitarEstrategia();
-        String contraseña = solicitarContraseñaNueva();
-
-        if (sistema != null) {
-            sistema.desmontar();
-            sistema = null;
-        }
-        SistemaArchivos nuevo = new SistemaArchivos();
-        nuevo.formatear(ruta, nombre, tamañoMB, tamañoBloque, estrategia, contraseña);
-        sistema = nuevo;
-        usuarioActual = sistema.getTablaUsuarios().leer(0);
-        FCB raiz = sistema.getTablaFCB().leer(0);
-        directorioActual = sistema.getDirectorios().resolverRuta("/user/root", raiz);
-
-        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
-        System.out.println("Disco " + ruta + " creado: " + tamañoMB + " MB, bloques de " + tamañoBloque
-                + " B, asignación " + nombresEstrategia[estrategia] + ".");
     }
 
     /**
@@ -397,6 +554,76 @@ public class Consola {
             }
         }
         return contraseña;
+    }
+
+    /**
+     * Solicita el nombre completo de un usuario.
+     *
+     * @return nombre completo.
+     */
+    private String solicitarNombreCompleto() {
+        int tamañoNombreCompleto = 60;
+        String nombre = "";
+        while (nombre.isEmpty()) {
+            System.out.print("Nombre completo: ");
+            nombre = scanner.nextLine().trim();
+            int largo = nombre.getBytes(StandardCharsets.UTF_8).length;
+            if (largo == 0 || largo > tamañoNombreCompleto) {
+                System.out.println(
+                        "Error: el nombre completo debe tener entre 1 y 60 caracteres (tildes y ñ cuentan como 2).");
+                nombre = "";
+            }
+        }
+        return nombre;
+    }
+
+    /**
+     * Solicita el grupo principal de un usuario nuevo; con Enter usa un grupo con
+     * su nombre.
+     *
+     * @param nombreUsuario nombre del usuario nuevo.
+     * @return gid del grupo, o -1 si hay que crearlo y la tabla de grupos está
+     *         llena.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private int solicitarGrupo(String nombreUsuario) throws IOException {
+        TablaGrupos tablaGrupos = sistema.getTablaGrupos();
+        Grupo grupo = null;
+        while (grupo == null) {
+            System.out.print("Grupo [" + nombreUsuario + "]: ");
+            String nombre = scanner.nextLine().trim();
+            if (nombre.isEmpty()) {
+                grupo = tablaGrupos.buscar(nombreUsuario);
+                if (grupo == null) {
+                    grupo = tablaGrupos.crear(nombreUsuario);
+                    if (grupo == null) {
+                        return -1;
+                    }
+                }
+            } else {
+                grupo = tablaGrupos.buscar(nombre);
+                if (grupo == null) {
+                    System.out.println("Error: el grupo " + nombre + " no existe.");
+                }
+            }
+        }
+        return grupo.getGid();
+    }
+
+    /**
+     * Cambia el usuario actual y lo deja en su HOME (o en la raíz si no tiene).
+     *
+     * @param usuario usuario que entra.
+     * @throws IOException si falla la lectura.
+     */
+    private void cambiarUsuario(Usuario usuario) throws IOException {
+        FCB raiz = sistema.getTablaFCB().leer(0);
+        FCB home = sistema.getDirectorios().resolverRuta("/user/" + usuario.getNombreUsuario(), raiz);
+        usuarioActual = usuario;
+        directorioActual = home;
+        if (home == null) {
+            directorioActual = raiz;
+        }
     }
 
     /**
