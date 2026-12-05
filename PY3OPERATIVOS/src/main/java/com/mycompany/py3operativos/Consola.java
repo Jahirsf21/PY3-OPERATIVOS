@@ -4,6 +4,8 @@
  */
 package com.mycompany.py3operativos;
 
+import com.mycompany.py3operativos.estructuras.ArchivoAbierto;
+import com.mycompany.py3operativos.estructuras.ArchivoProceso;
 import com.mycompany.py3operativos.estructuras.EntradaDirectorio;
 import com.mycompany.py3operativos.estructuras.FCB;
 import com.mycompany.py3operativos.estructuras.GestorDirectorios;
@@ -14,6 +16,7 @@ import java.io.Console;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Scanner;
 
 /**
@@ -28,12 +31,14 @@ public class Consola {
     private SistemaArchivos sistema;
     private Usuario usuarioActual;
     private FCB directorioActual;
+    private ArrayList<ArchivoProceso> archivosAbiertos;
 
     /**
      * Crea la consola sin disco cargado.
      */
     public Consola() {
         this.scanner = new Scanner(System.in);
+        this.archivosAbiertos = new ArrayList<>();
     }
 
     /**
@@ -139,12 +144,12 @@ public class Consola {
                     }
                     case "ln" -> {
                     }
-                    case "touch" -> {
-                    }
-                    case "cat" -> {
-                    }
-                    case "less" -> {
-                    }
+                    case "touch" ->
+                        touch(partes);
+                    case "cat" ->
+                        cat(partes);
+                    case "less" ->
+                        less(partes);
                     case "chown" -> {
                     }
                     case "chgrp" -> {
@@ -452,6 +457,97 @@ public class Consola {
     }
 
     /**
+     * Crea un archivo vacío en el directorio actual.
+     *
+     * @param partes comando y nombre del archivo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void touch(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: touch filename");
+            return;
+        }
+        String nombre = partes[1];
+        GestorDirectorios directorios = sistema.getDirectorios();
+        directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+        if (!directorios.validarNombre(nombre)) {
+            System.out
+                    .println("Error: " + nombre + " no es un nombre válido (hasta 28 caracteres, sin tildes, ñ ni /).");
+            return;
+        }
+        if (directorios.buscar(directorioActual, nombre) != -1) {
+            System.out.println("Error: " + nombre + " ya existe.");
+            return;
+        }
+
+        FCB archivo = sistema.getTablaFCB().crear(1, usuarioActual.getUid(), usuarioActual.getGid(), 6, 4);
+        if (archivo == null) {
+            System.out.println("Error: no hay FCB libres.");
+            return;
+        }
+        if (!sistema.getAsignacion().inicializar(archivo)) {
+            sistema.getTablaFCB().eliminar(archivo.getId());
+            System.out.println("Error: no hay espacio para crear " + nombre + ".");
+            return;
+        }
+        sistema.getTablaFCB().escribir(archivo);
+        if (!directorios.agregarEntrada(directorioActual, nombre, archivo.getId())) {
+            sistema.getAsignacion().liberarBloques(archivo);
+            sistema.getTablaFCB().eliminar(archivo.getId());
+            System.out.println("Error: no hay espacio para crear " + nombre + ".");
+            return;
+        }
+        System.out.println("Archivo creado");
+    }
+
+    /**
+     * Abre un archivo del directorio actual, muestra su contenido y lo cierra.
+     *
+     * @param partes comando y nombre del archivo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void cat(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: cat filename");
+            return;
+        }
+        ArchivoProceso archivo = abrirArchivo(partes[1], 0);
+        if (archivo == null) {
+            return;
+        }
+        mostrarContenido(archivo);
+        cerrarArchivo(archivo);
+    }
+
+    /**
+     * Abre un archivo del directorio actual, muestra su contenido y lo cierra
+     * cuando se escribe q.
+     *
+     * @param partes comando y nombre del archivo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void less(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: less filename");
+            return;
+        }
+        ArchivoProceso archivo = abrirArchivo(partes[1], 0);
+        if (archivo == null) {
+            return;
+        }
+        mostrarContenido(archivo);
+        String opcion = "";
+        while (!opcion.equals("q")) {
+            System.out.print("(END):");
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+            opcion = scanner.nextLine().trim();
+        }
+        cerrarArchivo(archivo);
+    }
+
+    /**
      * Muestra el prompt: {@code usuario@nombreFS:ruta> } si hay disco cargado, o
      * {@code > } si no.
      *
@@ -689,6 +785,68 @@ public class Consola {
             }
         }
         return grupo.getGid();
+    }
+
+    /**
+     * Abre un archivo del directorio actual en la tabla del sistema y en la de esta
+     * terminal.
+     *
+     * @param nombre nombre del archivo.
+     * @param modo   0 = lectura, 1 = escritura.
+     * @return la entrada de esta terminal, o null si no se pudo abrir.
+     * @throws IOException si falla la lectura.
+     */
+    private ArchivoProceso abrirArchivo(String nombre, int modo) throws IOException {
+        GestorDirectorios directorios = sistema.getDirectorios();
+        directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+        int id = directorios.buscar(directorioActual, nombre);
+        if (id == -1) {
+            System.out.println("Error: " + nombre + " no existe.");
+            return null;
+        }
+        FCB fcb = sistema.getTablaFCB().leer(id);
+        if (fcb.getTipo() != 1) {
+            System.out.println("Error: " + nombre + " no es un archivo.");
+            return null;
+        }
+        String rutaDirectorio = directorios.obtenerRuta(directorioActual);
+        String ruta = rutaDirectorio + "/" + nombre;
+        if (rutaDirectorio.equals("/")) {
+            ruta = "/" + nombre;
+        }
+        ArchivoAbierto abierto = sistema.getArchivosAbiertos().abrir(fcb, ruta);
+        ArchivoProceso archivo = new ArchivoProceso(abierto, modo);
+        archivosAbiertos.add(archivo);
+        return archivo;
+    }
+
+    /**
+     * Cierra un archivo en la tabla de esta terminal y en la del sistema.
+     *
+     * @param archivo entrada de esta terminal.
+     */
+    private void cerrarArchivo(ArchivoProceso archivo) {
+        archivosAbiertos.remove(archivo);
+        sistema.getArchivosAbiertos().cerrar(archivo.getArchivo().getFcb().getId());
+    }
+
+    /**
+     * Muestra el contenido de un archivo abierto y actualiza su fecha de acceso.
+     *
+     * @param archivo entrada de esta terminal.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void mostrarContenido(ArchivoProceso archivo) throws IOException {
+        FCB fcb = sistema.getTablaFCB().leer(archivo.getArchivo().getFcb().getId());
+        byte[] contenido = sistema.getAsignacion().leerContenido(fcb);
+        String texto = new String(contenido, StandardCharsets.UTF_8);
+        System.out.print(texto);
+        if (!texto.isEmpty() && !texto.endsWith("\n")) {
+            System.out.println();
+        }
+        archivo.setPuntero(contenido.length);
+        fcb.setFechaAcceso(System.currentTimeMillis());
+        sistema.getTablaFCB().escribir(fcb);
     }
 
     /**

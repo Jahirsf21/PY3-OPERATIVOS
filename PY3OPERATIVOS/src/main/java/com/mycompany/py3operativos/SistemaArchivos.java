@@ -10,6 +10,7 @@ import com.mycompany.py3operativos.estructuras.FCB;
 import com.mycompany.py3operativos.estructuras.GestorDirectorios;
 import com.mycompany.py3operativos.estructuras.MBR;
 import com.mycompany.py3operativos.estructuras.SuperBloque;
+import com.mycompany.py3operativos.estructuras.TablaArchivosAbiertos;
 import com.mycompany.py3operativos.estructuras.TablaFCB;
 import com.mycompany.py3operativos.estructuras.TablaGrupos;
 import com.mycompany.py3operativos.estructuras.TablaUsuarios;
@@ -36,6 +37,7 @@ public class SistemaArchivos {
     private TablaGrupos tablaGrupos;
     private Asignacion asignacion;
     private GestorDirectorios directorios;
+    private TablaArchivosAbiertos archivosAbiertos;
 
     /**
      * Crea un disco nuevo con el usuario root y los directorios /, /user y
@@ -186,6 +188,15 @@ public class SistemaArchivos {
     }
 
     /**
+     * Obtiene la tabla de archivos abiertos del sistema.
+     *
+     * @return tabla de archivos abiertos.
+     */
+    public TablaArchivosAbiertos getArchivosAbiertos() {
+        return archivosAbiertos;
+    }
+
+    /**
      * Crea las estructuras en memoria a partir del superbloque.
      */
     private void crearEstructuras() {
@@ -205,5 +216,6 @@ public class SistemaArchivos {
             asignacion = new AsignacionIndexada(disco, bitmapBloques, inicioDatos);
         }
         directorios = new GestorDirectorios(tablaFCB, asignacion);
+        archivosAbiertos = new TablaArchivosAbiertos();
     }
 }
