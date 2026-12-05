@@ -4,6 +4,7 @@
  */
 package com.mycompany.py3operativos;
 
+import com.mycompany.py3operativos.estructuras.EntradaDirectorio;
 import com.mycompany.py3operativos.estructuras.FCB;
 import com.mycompany.py3operativos.estructuras.GestorDirectorios;
 import com.mycompany.py3operativos.estructuras.Grupo;
@@ -120,20 +121,20 @@ public class Consola {
                         su(partes);
                     case "whoami" ->
                         whoami();
-                    case "pwd" -> {
-                    }
-                    case "mkdir" -> {
-                    }
+                    case "pwd" ->
+                        pwd();
+                    case "mkdir" ->
+                        mkdir(partes);
                     case "rm" -> {
                     }
                     case "mv" -> {
                     }
-                    case "ls" -> {
-                    }
+                    case "ls" ->
+                        ls();
                     case "clear" ->
                         clear();
-                    case "cd" -> {
-                    }
+                    case "cd" ->
+                        cd(partes);
                     case "whereis" -> {
                     }
                     case "ln" -> {
@@ -358,6 +359,63 @@ public class Consola {
     }
 
     /**
+     * Muestra la ruta del directorio actual.
+     *
+     * @throws IOException si falla la lectura.
+     */
+    private void pwd() throws IOException {
+        System.out.println(sistema.getDirectorios().obtenerRuta(directorioActual));
+    }
+
+    /**
+     * Crea uno o varios directorios dentro del directorio actual; si uno falla,
+     * sigue con los demás.
+     *
+     * @param partes comando y nombres de los directorios nuevos.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void mkdir(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: mkdir name1 name2 ...");
+            return;
+        }
+        GestorDirectorios directorios = sistema.getDirectorios();
+        for (int i = 1; i < partes.length; i++) {
+            String nombre = partes[i];
+            directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+            if (!directorios.validarNombre(nombre)) {
+                System.out.println(
+                        "Error: " + nombre + " no es un nombre válido (hasta 28 caracteres, sin tildes, ñ ni /).");
+            } else if (directorios.buscar(directorioActual, nombre) != -1) {
+                System.out.println("Error: " + nombre + " ya existe.");
+            } else if (directorios.crearDirectorio(directorioActual, nombre, usuarioActual.getUid(),
+                    usuarioActual.getGid(), 7, 5) == null) {
+                System.out.println("Error: no hay espacio para crear " + nombre + ".");
+            }
+        }
+    }
+
+    /**
+     * Lista los archivos y directorios del directorio actual; los directorios
+     * terminan en "/".
+     *
+     * @throws IOException si falla la lectura.
+     */
+    private void ls() throws IOException {
+        for (EntradaDirectorio entrada : sistema.getDirectorios().leerEntradas(directorioActual)) {
+            String nombre = entrada.getNombre();
+            if (nombre.equals(".") || nombre.equals("..")) {
+                continue;
+            }
+            FCB fcb = sistema.getTablaFCB().leer(entrada.getIdFCB());
+            if (fcb.getTipo() == 2) {
+                nombre = nombre + "/";
+            }
+            System.out.println(nombre);
+        }
+    }
+
+    /**
      * Limpia la pantalla de la consola.
      *
      * @throws IOException si no se puede limpiar la pantalla.
@@ -368,6 +426,29 @@ public class Consola {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /**
+     * Cambia el directorio actual; sin ruta vuelve al HOME del usuario.
+     *
+     * @param partes comando y, opcionalmente, la ruta.
+     * @throws IOException si falla la lectura.
+     */
+    private void cd(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            cambiarUsuario(usuarioActual);
+            return;
+        }
+        FCB destino = sistema.getDirectorios().resolverRuta(partes[1], directorioActual);
+        if (destino == null) {
+            System.out.println("Error: " + partes[1] + " no existe.");
+            return;
+        }
+        if (destino.getTipo() != 2) {
+            System.out.println("Error: " + partes[1] + " no es un directorio.");
+            return;
+        }
+        directorioActual = destino;
     }
 
     /**
