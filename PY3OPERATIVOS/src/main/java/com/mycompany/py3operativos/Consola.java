@@ -567,7 +567,8 @@ public class Consola {
     }
 
     /**
-     * Muestra los atributos del FCB de un archivo o directorio del directorio actual.
+     * Muestra los atributos del FCB de un archivo o directorio del directorio
+     * actual.
      *
      * @param partes comando y nombre del archivo.
      * @throws IOException si falla la lectura.
@@ -937,7 +938,8 @@ public class Consola {
     }
 
     /**
-     * Convierte una fecha guardada en milisegundos en texto, por ejemplo "05/12/2026 14:32:10".
+     * Convierte una fecha guardada en milisegundos en texto, por ejemplo
+     * "05/12/2026 14:32:10".
      *
      * @param milisegundos milisegundos desde 1970.
      * @return la fecha en texto.
