@@ -31,11 +31,12 @@ public class SuperBloque {
     /**
      * Crea el superbloque de un disco nuevo y calcula dónde empieza cada zona.
      *
-     * @param nombre nombre del sistema de archivos.
-     * @param tamañoDisco tamaño del disco en bytes.
+     * @param nombre       nombre del sistema de archivos.
+     * @param estrategia   0 = contigua, 1 = enlazada, 2 = indexada.
+     * @param tamañoDisco  tamaño del disco en bytes.
      * @param tamañoBloque tamaño de bloque en bytes.
      */
-    public SuperBloque(String nombre, long tamañoDisco, int tamañoBloque) {
+    public SuperBloque(String nombre, int estrategia, long tamañoDisco, int tamañoBloque) {
         int tamañoMBRSuperBloque = 1024;
         int tamañoPromedioArchivo = 4096;
         int tamañoFCB = 64;
@@ -44,7 +45,7 @@ public class SuperBloque {
 
         this.firma = "FSND";
         this.nombre = nombre;
-        this.estrategia = 0;
+        this.estrategia = estrategia;
         this.tamañoBloque = tamañoBloque;
 
         this.cantidadBloques = (int) (tamañoDisco / tamañoBloque);

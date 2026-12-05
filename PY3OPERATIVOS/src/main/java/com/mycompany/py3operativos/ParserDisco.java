@@ -36,7 +36,7 @@ public class ParserDisco {
     public boolean validarSuperBloque(SuperBloque superBloque, long tamañoDisco) {
         int bloque = superBloque.getTamañoBloque();
         boolean firmaValida = superBloque.getFirma().equals("FSND");
-        boolean estrategiaValida = superBloque.getEstrategia() == 0;
+        boolean estrategiaValida = superBloque.getEstrategia() >= 0 && superBloque.getEstrategia() <= 2;
         boolean bloqueValido = bloque == 512 || bloque == 1024 || bloque == 2048 || bloque == 4096;
         boolean tamañoValido = (long) superBloque.getCantidadBloques() * bloque == tamañoDisco;
         boolean zonasOrdenadas = 0 < superBloque.getInicioBitmapBloques()
