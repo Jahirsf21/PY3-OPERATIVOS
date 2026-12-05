@@ -35,8 +35,9 @@ public class Main {
                     System.out.println("Error: El disco no existe.");
                     return;
                 }
-                // Pendiente: validar y cargar las estructuras del disco.
-                consola.setNombreDisco(nombreDisco);
+                if (consola.cargarDisco(nombreDisco) && !consola.iniciarSesion()) {
+                    return;
+                }
                 consola.iniciar();
             }
             default ->

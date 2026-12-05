@@ -4,6 +4,12 @@
  */
 package com.mycompany.py3operativos;
 
+import com.mycompany.py3operativos.estructuras.FCB;
+import com.mycompany.py3operativos.estructuras.Usuario;
+import java.io.Console;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 /**
@@ -14,18 +20,176 @@ import java.util.Scanner;
  */
 public class Consola {
 
-    private String nombreUsuario;
-    private String nombreDisco;
-    private String rutaActual;
-    private boolean discoCargado = false;
+    private Scanner scanner;
+    private SistemaArchivos sistema;
+    private Usuario usuarioActual;
+    private FCB directorioActual;
 
     /**
-     * Muestra el prompt: {@code usuario@disco:ruta> } si hay disco cargado, o
-     * {@code > } si no.
+     * Crea la consola sin disco cargado.
      */
-    private void mostrarPrompt() {
-        if (discoCargado) {
-            System.out.printf("%s@%s:%s> ", nombreUsuario, nombreDisco, rutaActual);
+    public Consola() {
+        this.scanner = new Scanner(System.in);
+    }
+
+    /**
+     * Monta un disco existente.
+     *
+     * @param ruta ruta del archivo .fs.
+     * @return true si el disco es válido y quedó montado.
+     */
+    public boolean cargarDisco(String ruta) {
+        try {
+            SistemaArchivos nuevo = new SistemaArchivos();
+            if (!nuevo.montar(ruta)) {
+                System.out.println("Error: el disco no tiene un sistema de archivos válido.");
+                return false;
+            }
+            sistema = nuevo;
+            return true;
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Pide usuario y contraseña (3 intentos) y entra en el HOME del usuario.
+     *
+     * @return true si el usuario entró.
+     */
+    public boolean iniciarSesion() {
+        int intentos = 3;
+        try {
+            for (int i = 0; i < intentos; i++) {
+                System.out.print("Usuario: ");
+                String nombre = scanner.nextLine().trim();
+                String contraseña = leerContraseña("Contraseña: ");
+                Usuario usuario = sistema.getTablaUsuarios().buscar(nombre);
+                if (usuario != null && usuario.verificarContraseña(contraseña)) {
+                    FCB raiz = sistema.getTablaFCB().leer(0);
+                    FCB home = sistema.getDirectorios().resolverRuta("/user/" + nombre, raiz);
+                    usuarioActual = usuario;
+                    directorioActual = home;
+                    if (home == null) {
+                        directorioActual = raiz;
+                    }
+                    return true;
+                }
+                System.out.println("Usuario o contraseña incorrectos.");
+            }
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Lee y ejecuta comandos hasta recibir {@code exit}.
+     */
+    public void iniciar() {
+        boolean enEjecucion = true;
+        while (enEjecucion) {
+            try {
+                if (sistema != null) {
+                    directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+                }
+                mostrarPrompt();
+                if (!scanner.hasNextLine()) {
+                    break;
+                }
+                String entrada = scanner.nextLine().trim();
+                if (entrada.isEmpty()) {
+                    continue;
+                }
+                String[] partes = entrada.split("\\s+");
+                String comando = partes[0];
+                if (sistema == null && requiereDisco(comando)) {
+                    System.out.println("Error: no hay un disco cargado.");
+                    continue;
+                }
+                switch (comando) {
+                    case "exit" ->
+                        enEjecucion = false;
+                    case "format" ->
+                        format(partes);
+                    case "useradd" -> {
+                    }
+                    case "groupadd" -> {
+                    }
+                    case "passwd" -> {
+                    }
+                    case "su" -> {
+                    }
+                    case "whoami" -> {
+                    }
+                    case "pwd" -> {
+                    }
+                    case "mkdir" -> {
+                    }
+                    case "rm" -> {
+                    }
+                    case "mv" -> {
+                    }
+                    case "ls" -> {
+                    }
+                    case "clear" -> {
+                    }
+                    case "cd" -> {
+                    }
+                    case "whereis" -> {
+                    }
+                    case "ln" -> {
+                    }
+                    case "touch" -> {
+                    }
+                    case "cat" -> {
+                    }
+                    case "less" -> {
+                    }
+                    case "chown" -> {
+                    }
+                    case "chgrp" -> {
+                    }
+                    case "chmod" -> {
+                    }
+                    case "viewFilesOpen" -> {
+                    }
+                    case "viewFCB" -> {
+                    }
+                    case "infoFS" -> {
+                    }
+
+                    case "note" -> {
+                    }
+                    default ->
+                        System.out.println("\"" + comando + "\" no se reconoce como un comando interno.");
+                }
+            } catch (IOException e) {
+                System.out.println("Error: " + e.getMessage());
+            }
+        }
+        try {
+            if (sistema != null) {
+                sistema.desmontar();
+            }
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+        scanner.close();
+    }
+
+    /**
+     * Muestra el prompt: {@code usuario@nombreFS:ruta> } si hay disco cargado, o
+     * {@code > } si no.
+     *
+     * @throws IOException si falla la lectura.
+     */
+    private void mostrarPrompt() throws IOException {
+        if (sistema != null) {
+            String ruta = sistema.getDirectorios().obtenerRuta(directorioActual);
+            String nombreFS = sistema.getSuperBloque().getNombre();
+            System.out.print(usuarioActual.getNombreUsuario() + "@" + nombreFS + ":" + ruta + "> ");
         } else {
             System.out.print("> ");
         }
@@ -49,119 +213,208 @@ public class Consola {
     }
 
     /**
-     * Lee y ejecuta comandos hasta recibir {@code exit}.
+     * Crea un disco nuevo con los datos que pide al usuario, lo monta y entra como
+     * root.
+     *
+     * @param partes comando y, opcionalmente, el nombre del archivo .fs.
+     * @throws IOException si falla la creación del disco.
      */
-    public void iniciar() {
-        Scanner scanner = new Scanner(System.in);
-        boolean enEjecucion = true;
-        while (enEjecucion) {
-            mostrarPrompt();
-            if (!scanner.hasNextLine()) {
-                break;
-            }
-            String entrada = scanner.nextLine().trim();
-            if (entrada.isEmpty()) {
-                continue;
-            }
-            String[] partes = entrada.split("\\s+");
-            String comando = partes[0];
-            if (!discoCargado && requiereDisco(comando)) {
-                System.out.println("Error: no hay un disco cargado.");
-                continue;
-            }
-            switch (comando) {
-                case "exit" ->
-                    enEjecucion = false;
-                case "format" -> {
-                }
-                case "useradd" -> {
-                }
-                case "groupadd" -> {
-                }
-                case "passwd" -> {
-                }
-                case "su" -> {
-                }
-                case "whoami" -> {
-                }
-                case "pwd" -> {
-                }
-                case "mkdir" -> {
-                }
-                case "rm" -> {
-                }
-                case "mv" -> {
-                }
-                case "ls" -> {
-                }
-                case "clear" -> {
-                }
-                case "cd" -> {
-                }
-                case "whereis" -> {
-                }
-                case "ln" -> {
-                }
-                case "touch" -> {
-                }
-                case "cat" -> {
-                }
-                case "less" -> {
-                }
-                case "chown" -> {
-                }
-                case "chgrp" -> {
-                }
-                case "chmod" -> {
-                }
-                case "viewFilesOpen" -> {
-                }
-                case "viewFCB" -> {
-                }
-                case "infoFS" -> {
-                }
+    private void format(String[] partes) throws IOException {
+        String ruta = solicitarArchivo(partes);
+        if (ruta == null) {
+            return;
+        }
+        String nombre = solicitarNombreFS();
+        int tamañoMB = solicitarTamañoMB();
+        int tamañoBloque = solicitarTamañoBloque();
+        int estrategia = solicitarEstrategia();
+        String contraseña = solicitarContraseñaNueva();
 
-                case "note" -> {
-                }
-                default ->
-                    System.out.println("\"" + comando + "\" no se reconoce como un comando interno.");
+        if (sistema != null) {
+            sistema.desmontar();
+            sistema = null;
+        }
+        SistemaArchivos nuevo = new SistemaArchivos();
+        nuevo.formatear(ruta, nombre, tamañoMB, tamañoBloque, estrategia, contraseña);
+        sistema = nuevo;
+        usuarioActual = sistema.getTablaUsuarios().leer(0);
+        FCB raiz = sistema.getTablaFCB().leer(0);
+        directorioActual = sistema.getDirectorios().resolverRuta("/user/root", raiz);
+
+        String[] nombresEstrategia = { "secuencial", "lista", "índice" };
+        System.out.println("Disco " + ruta + " creado: " + tamañoMB + " MB, bloques de " + tamañoBloque
+                + " B, asignación " + nombresEstrategia[estrategia] + ".");
+    }
+
+    /**
+     * Solicita el nombre del archivo .fs y confirma si se reemplaza uno existente.
+     *
+     * @param partes comando y, opcionalmente, el nombre del archivo .fs.
+     * @return ruta del archivo, o null si se cancela.
+     */
+    private String solicitarArchivo(String[] partes) {
+        String ruta;
+        if (partes.length > 1) {
+            ruta = partes[1];
+        } else {
+            System.out.print("Nombre del archivo (.fs): ");
+            ruta = scanner.nextLine().trim();
+        }
+        if (!ruta.endsWith(".fs")) {
+            System.out.println("Error: la extensión debe ser .fs");
+            return null;
+        }
+        if (new File(ruta).exists()) {
+            System.out.print("El archivo ya existe. ¿Reemplazarlo? (s/n): ");
+            if (!scanner.nextLine().trim().equalsIgnoreCase("s")) {
+                System.out.println("Formato cancelado.");
+                return null;
             }
         }
-        scanner.close();
+        return ruta;
     }
 
     /**
-     * Establece el usuario activo.
+     * Solicita el nombre del sistema de archivos.
      *
-     * @param nombreUsuario nombre del usuario.
+     * @return nombre del sistema de archivos.
      */
-    public void setNombreUsuario(String nombreUsuario) {
-        this.nombreUsuario = nombreUsuario;
+    private String solicitarNombreFS() {
+        int tamañoNombre = 28;
+        String nombre = "";
+        while (nombre.isEmpty()) {
+            System.out.print("Nombre del sistema de archivos [miFS]: ");
+            nombre = scanner.nextLine().trim();
+            if (nombre.isEmpty()) {
+                nombre = "miFS";
+            }
+            for (char letra : nombre.toCharArray()) {
+                if (letra > 127) {
+                    nombre = "";
+                }
+            }
+            if (nombre.isEmpty() || nombre.length() > tamañoNombre) {
+                System.out.println("Error: el nombre debe tener hasta 28 caracteres, sin tildes ni ñ.");
+                nombre = "";
+            }
+        }
+        return nombre;
     }
 
     /**
-     * Establece el disco actual.
+     * Solicita el tamaño del disco.
      *
-     * @param nombreDisco nombre o ruta del disco.
+     * @return tamaño en MB.
      */
-    public void setNombreDisco(String nombreDisco) {
-        this.nombreDisco = nombreDisco;
+    private int solicitarTamañoMB() {
+        int tamañoMB = 0;
+        while (tamañoMB < 1) {
+            System.out.print("Tamaño del disco en MB: ");
+            try {
+                tamañoMB = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                tamañoMB = 0;
+            }
+            if (tamañoMB < 1) {
+                System.out.println("Error: escriba un número entero de MB, mayor o igual a 1.");
+            }
+        }
+        return tamañoMB;
     }
 
     /**
-     * Marca que hay un disco cargado.
-     */
-    public void setDiscoCargado() {
-        this.discoCargado = true;
-    }
-
-    /**
-     * Establece el directorio actual.
+     * Solicita el tamaño de bloque.
      *
-     * @param rutaActual ruta del directorio actual.
+     * @return tamaño de bloque en bytes.
      */
-    public void setRutaActual(String rutaActual) {
-        this.rutaActual = rutaActual;
+    private int solicitarTamañoBloque() {
+        int tamañoBloque = 0;
+        while (tamañoBloque == 0) {
+            System.out.print("Tamaño de bloque en bytes [512]: ");
+            String texto = scanner.nextLine().trim();
+            int valor = 512;
+            if (!texto.isEmpty()) {
+                try {
+                    valor = Integer.parseInt(texto);
+                } catch (NumberFormatException e) {
+                    valor = 0;
+                }
+            }
+            if (valor <= 0 || valor % 512 != 0) {
+                System.out.println("Error: el tamaño de bloque debe ser múltiplo de 512.");
+            } else if (Integer.bitCount(valor) != 1) {
+                System.out.println("Error: el tamaño de bloque debe ser potencia de 2.");
+            } else if (valor > 4096) {
+                System.out.println("Error: el tamaño de bloque debe ser como máximo 4096.");
+            } else {
+                tamañoBloque = valor;
+            }
+        }
+        return tamañoBloque;
     }
 
+    /**
+     * Solicita la estrategia de asignación.
+     *
+     * @return 0 = contigua, 1 = enlazada, 2 = indexada.
+     */
+    private int solicitarEstrategia() {
+        int estrategia = -1;
+        while (estrategia == -1) {
+            System.out.print("Estrategia de asignación (1 = secuencial, 2 = lista, 3 = índice): ");
+            switch (scanner.nextLine().trim()) {
+                case "1" ->
+                    estrategia = 0;
+                case "2" ->
+                    estrategia = 1;
+                case "3" ->
+                    estrategia = 2;
+                default ->
+                    System.out.println("Error: escriba 1, 2 o 3.");
+            }
+        }
+        return estrategia;
+    }
+
+    /**
+     * Solicita una contraseña nueva y su confirmación.
+     *
+     * @return la contraseña.
+     */
+    private String solicitarContraseñaNueva() {
+        int tamañoContraseña = 32;
+        String contraseña = "";
+        while (contraseña.isEmpty()) {
+            String primera = leerContraseña("Contraseña: ");
+            String confirmacion = leerContraseña("Confirme la contraseña: ");
+            int largo = primera.getBytes(StandardCharsets.UTF_8).length;
+            if (largo == 0 || largo > tamañoContraseña) {
+                System.out.println("Error: la contraseña debe tener entre 1 y 32 bytes.");
+            } else if (!primera.equals(confirmacion)) {
+                System.out.println("Error: las contraseñas no coinciden.");
+            } else {
+                contraseña = primera;
+            }
+        }
+        return contraseña;
+    }
+
+    /**
+     * Lee una contraseña sin mostrarla si hay una terminal, o visible si no la hay.
+     *
+     * @param mensaje texto que se muestra antes de leer.
+     * @return la contraseña escrita.
+     */
+    private String leerContraseña(String mensaje) {
+        Console terminal = System.console();
+        if (terminal != null && terminal.isTerminal()) {
+            char[] contraseña = terminal.readPassword(mensaje);
+            if (contraseña == null) {
+                return "";
+            }
+            return new String(contraseña);
+        }
+        System.out.print(mensaje);
+        return scanner.nextLine();
+    }
 }

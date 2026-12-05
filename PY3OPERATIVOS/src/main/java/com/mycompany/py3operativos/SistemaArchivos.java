@@ -70,7 +70,7 @@ public class SistemaArchivos {
         bitmapBloques.ocupar(0, superBloque.getInicioDatos());
 
         tablaGrupos.crear("root");
-        tablaUsuarios.crear("root", "Administrador", contraseñaRoot, 0);
+        tablaUsuarios.crear("root", "root", contraseñaRoot, 0);
         FCB raiz = directorios.crearRaiz(0, 0, 7, 5);
         FCB user = directorios.crearDirectorio(raiz, "user", 0, 0, 7, 5);
         directorios.crearDirectorio(user, "root", 0, 0, 7, 5);
@@ -207,4 +207,3 @@ public class SistemaArchivos {
         directorios = new GestorDirectorios(tablaFCB, asignacion);
     }
 }
-
