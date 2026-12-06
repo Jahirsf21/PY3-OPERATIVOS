@@ -38,6 +38,10 @@ public class Rm implements Comando {
             System.out.println("Error: no se puede borrar " + nombre);
             return;
         }
+        if (!sesion.tienePermiso(sesion.actualizarDirectorio(), 2)) {
+            System.out.println("Error: no tiene permiso para modificar este directorio.");
+            return;
+        }
         GestorDirectorios directorios = sistema.getDirectorios();
         directorioActual = sesion.actualizarDirectorio();
         int id = directorios.buscar(directorioActual, nombre);

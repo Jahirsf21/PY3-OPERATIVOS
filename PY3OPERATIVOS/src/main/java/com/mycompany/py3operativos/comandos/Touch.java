@@ -36,6 +36,10 @@ public class Touch implements Comando {
             return;
         }
         String nombre = partes[1];
+        if (!sesion.tienePermiso(sesion.actualizarDirectorio(), 2)) {
+            System.out.println("Error: no tiene permiso para modificar este directorio.");
+            return;
+        }
         GestorDirectorios directorios = sistema.getDirectorios();
         directorioActual = sesion.actualizarDirectorio();
         if (!directorios.validarNombre(nombre)) {

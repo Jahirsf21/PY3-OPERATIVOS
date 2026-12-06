@@ -52,7 +52,9 @@ public class Sesion {
     }
 
     /**
-     * Indica si el usuario actual tiene un permiso sobre un archivo o directorio; root siempre lo tiene.
+     * Indica si el usuario actual tiene un permiso sobre un archivo o directorio;
+     * root siempre lo tiene y los demás
+     * usuarios solo pueden entrar y listar directorios.
      *
      * @param fcb     FCB del archivo o directorio.
      * @param permiso 4 = leer, 2 = escribir, 1 = ejecutar.
@@ -67,6 +69,8 @@ public class Sesion {
             permisos = fcb.getPermisosDueño();
         } else if (usuarioActual.getGid() == fcb.getGid()) {
             permisos = fcb.getPermisosGrupo();
+        } else if (fcb.getTipo() == 2) {
+            permisos = 5;
         }
         return (permisos & permiso) != 0;
     }
@@ -149,6 +153,10 @@ public class Sesion {
         FCB fcb = sistema.getTablaFCB().leer(id);
         if (fcb.getTipo() != 1) {
             System.out.println("Error: " + nombre + " no es un archivo.");
+            return null;
+        }
+        if (!tienePermiso(fcb, 4) || (modo == 1 && !tienePermiso(fcb, 2))) {
+            System.out.println("Error: no tiene permisos sobre " + nombre + ".");
             return null;
         }
         String rutaDirectorio = directorios.obtenerRuta(directorioActual);

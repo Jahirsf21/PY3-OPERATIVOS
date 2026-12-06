@@ -51,6 +51,10 @@ public class Ln implements Comando {
             System.out.println("Error: no tiene permisos sobre " + ruta + ".");
             return;
         }
+        if (!sesion.tienePermiso(directorioActual, 2)) {
+            System.out.println("Error: no tiene permiso para modificar este directorio.");
+            return;
+        }
         if (!directorios.validarNombre(nombre)) {
             System.out
                     .println("Error: " + nombre + " no es un nombre válido (hasta 28 caracteres, sin tildes, ñ ni /).");

@@ -42,6 +42,10 @@ public class Mv implements Comando {
             System.out.println("Error: no se puede mover " + origen);
             return;
         }
+        if (!sesion.tienePermiso(sesion.actualizarDirectorio(), 2)) {
+            System.out.println("Error: no tiene permiso para modificar este directorio.");
+            return;
+        }
         GestorDirectorios directorios = sistema.getDirectorios();
         directorioActual = sesion.actualizarDirectorio();
         int idOrigen = directorios.buscar(directorioActual, origen);
@@ -69,6 +73,10 @@ public class Mv implements Comando {
         }
         if (idDestino == idOrigen || idDestino == directorioActual.getId()) {
             System.out.println("Error: no se puede mover " + origen + " a " + destino);
+            return;
+        }
+        if (!sesion.tienePermiso(carpeta, 2)) {
+            System.out.println("Error: no tiene permiso para modificar " + destino + ".");
             return;
         }
         if (directorios.buscar(carpeta, origen) != -1) {

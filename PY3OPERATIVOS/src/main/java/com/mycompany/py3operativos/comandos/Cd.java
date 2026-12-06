@@ -43,6 +43,10 @@ public class Cd implements Comando {
             System.out.println("Error: " + partes[1] + " no es un directorio.");
             return;
         }
+        if (!sesion.tienePermiso(destino, 1)) {
+            System.out.println("Error: no tiene permiso para entrar a " + partes[1] + ".");
+            return;
+        }
         sesion.setDirectorioActual(destino);
     }
 }

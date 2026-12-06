@@ -6,6 +6,9 @@ package com.mycompany.py3operativos;
 
 import com.mycompany.py3operativos.comandos.Cat;
 import com.mycompany.py3operativos.comandos.Cd;
+import com.mycompany.py3operativos.comandos.Chgrp;
+import com.mycompany.py3operativos.comandos.Chmod;
+import com.mycompany.py3operativos.comandos.Chown;
 import com.mycompany.py3operativos.comandos.Clear;
 import com.mycompany.py3operativos.comandos.Comando;
 import com.mycompany.py3operativos.comandos.Format;
@@ -67,6 +70,9 @@ public class Consola {
         comandos.put("touch", new Touch());
         comandos.put("cat", new Cat());
         comandos.put("less", new Less());
+        comandos.put("chown", new Chown());
+        comandos.put("chgrp", new Chgrp());
+        comandos.put("chmod", new Chmod());
         comandos.put("viewFilesOpen", new ViewFilesOpen());
         comandos.put("viewFCB", new ViewFCB());
         comandos.put("infoFS", new InfoFS());

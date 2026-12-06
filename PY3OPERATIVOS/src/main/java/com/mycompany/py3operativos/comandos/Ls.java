@@ -30,6 +30,10 @@ public class Ls implements Comando {
     public void ejecutar(String[] partes, Sesion sesion) throws IOException {
         SistemaArchivos sistema = sesion.getSistema();
         FCB directorioActual = sesion.getDirectorioActual();
+        if (!sesion.tienePermiso(directorioActual, 4)) {
+            System.out.println("Error: no tiene permiso para listar este directorio.");
+            return;
+        }
         for (EntradaDirectorio entrada : sistema.getDirectorios().leerEntradas(directorioActual)) {
             String nombre = entrada.getNombre();
             if (nombre.equals(".") || nombre.equals("..")) {

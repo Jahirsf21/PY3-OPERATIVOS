@@ -36,6 +36,10 @@ public class Mkdir implements Comando {
             System.out.println("Error: uso: mkdir name1 name2 ...");
             return;
         }
+        if (!sesion.tienePermiso(sesion.actualizarDirectorio(), 2)) {
+            System.out.println("Error: no tiene permiso para modificar este directorio.");
+            return;
+        }
         GestorDirectorios directorios = sistema.getDirectorios();
         for (int i = 1; i < partes.length; i++) {
             String nombre = partes[i];
