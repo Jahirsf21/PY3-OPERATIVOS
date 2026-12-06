@@ -103,10 +103,12 @@ public class GestorDirectorios {
      * @throws IOException si falla la lectura o la escritura.
      */
     public boolean agregarEntrada(FCB directorio, String nombre, int idFCB) throws IOException {
-        if (buscar(directorio, nombre) != -1) {
-            return false;
-        }
         ArrayList<EntradaDirectorio> entradas = leerEntradas(directorio);
+        for (EntradaDirectorio entrada : entradas) {
+            if (entrada.getNombre().equals(nombre)) {
+                return false;
+            }
+        }
         entradas.add(new EntradaDirectorio(nombre, idFCB));
         return guardarEntradas(directorio, entradas);
     }
@@ -239,9 +241,17 @@ public class GestorDirectorios {
 
         String ruta = "";
         FCB actual = directorio;
+        ArrayList<EntradaDirectorio> entradasActual = leerEntradas(actual);
         while (actual.getId() != 0) {
-            FCB padre = tablaFCB.leer(buscar(actual, ".."));
-            for (EntradaDirectorio entrada : leerEntradas(padre)) {
+            int idPadre = 0;
+            for (EntradaDirectorio entrada : entradasActual) {
+                if (entrada.getNombre().equals("..")) {
+                    idPadre = entrada.getIdFCB();
+                }
+            }
+            FCB padre = tablaFCB.leer(idPadre);
+            ArrayList<EntradaDirectorio> entradasPadre = leerEntradas(padre);
+            for (EntradaDirectorio entrada : entradasPadre) {
                 String nombre = entrada.getNombre();
                 if (entrada.getIdFCB() == actual.getId() && !nombre.equals(".") && !nombre.equals("..")) {
                     ruta = "/" + nombre + ruta;
@@ -249,6 +259,7 @@ public class GestorDirectorios {
                 }
             }
             actual = padre;
+            entradasActual = entradasPadre;
         }
         return ruta;
     }
