@@ -135,10 +135,10 @@ public class Consola {
                         pwd();
                     case "mkdir" ->
                         mkdir(partes);
-                    case "rm" -> {
-                    }
-                    case "mv" -> {
-                    }
+                    case "rm" ->
+                        rm(partes);
+                    case "mv" ->
+                        mv(partes);
                     case "ls" ->
                         ls();
                     case "clear" ->
@@ -161,15 +161,14 @@ public class Consola {
                     }
                     case "chmod" -> {
                     }
-                    case "viewFilesOpen", "viewFileOpen" ->
+                    case "viewFilesOpen" ->
                         viewFilesOpen();
                     case "viewFCB" ->
                         viewFCB(partes);
                     case "infoFS" ->
                         infoFS();
-
-                    case "note" -> {
-                    }
+                    case "note" ->
+                        note(partes);
                     default ->
                         System.out.println("\"" + comando + "\" no se reconoce como un comando interno.");
                 }
@@ -402,6 +401,118 @@ public class Consola {
                     usuarioActual.getGid(), 7, 5) == null) {
                 System.out.println("Error: no hay espacio para crear " + nombre + ".");
             }
+        }
+    }
+
+    /**
+     * Borra un archivo o un directorio vacío del directorio actual.
+     *
+     * @param partes comando y nombre del archivo o directorio.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void rm(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: rm filename | directory");
+            return;
+        }
+        String nombre = partes[1];
+        if (nombre.equals(".") || nombre.equals("..")) {
+            System.out.println("Error: no se puede borrar " + nombre);
+            return;
+        }
+        GestorDirectorios directorios = sistema.getDirectorios();
+        directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+        int id = directorios.buscar(directorioActual, nombre);
+        if (id == -1) {
+            System.out.println("Error: " + nombre + " no existe.");
+            return;
+        }
+        if (sistema.getArchivosAbiertos().buscar(id) != null) {
+            System.out.println("Error: " + nombre + " está abierto.");
+            return;
+        }
+        FCB fcb = sistema.getTablaFCB().leer(id);
+        if (fcb.getTipo() == 2 && directorios.leerEntradas(fcb).size() > 2) {
+            System.out.println("Error: " + nombre + " no está vacío (use rm -R).");
+            return;
+        }
+
+        directorios.eliminarEntrada(directorioActual, nombre);
+        fcb.setCantidadReferencias(fcb.getCantidadReferencias() - 1);
+        if (fcb.getCantidadReferencias() == 0) {
+            sistema.getAsignacion().liberarBloques(fcb);
+            sistema.getTablaFCB().eliminar(id);
+        } else {
+            sistema.getTablaFCB().escribir(fcb);
+        }
+    }
+
+    /**
+     * Mueve un archivo o directorio a una carpeta del directorio actual (o a ..), o
+     * le cambia el nombre.
+     *
+     * @param partes comando, nombre de origen y carpeta de destino o nombre nuevo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void mv(String[] partes) throws IOException {
+        if (partes.length < 3) {
+            System.out.println("Error: uso: mv filename to_directory | mv filename new_filename");
+            return;
+        }
+        String origen = partes[1];
+        String destino = partes[2];
+        if (origen.equals(".") || origen.equals("..")) {
+            System.out.println("Error: no se puede mover " + origen);
+            return;
+        }
+        GestorDirectorios directorios = sistema.getDirectorios();
+        directorioActual = sistema.getTablaFCB().leer(directorioActual.getId());
+        int idOrigen = directorios.buscar(directorioActual, origen);
+        if (idOrigen == -1) {
+            System.out.println("Error: " + origen + " no existe.");
+            return;
+        }
+        int idDestino = directorios.buscar(directorioActual, destino);
+
+        if (idDestino == -1) {
+            if (!directorios.validarNombre(destino)) {
+                System.out.println(
+                        "Error: " + destino + " no es un nombre válido (hasta 28 caracteres, sin tildes, ñ ni /).");
+                return;
+            }
+            directorios.eliminarEntrada(directorioActual, origen);
+            directorios.agregarEntrada(directorioActual, destino, idOrigen);
+            return;
+        }
+
+        FCB carpeta = sistema.getTablaFCB().leer(idDestino);
+        if (carpeta.getTipo() != 2) {
+            System.out.println("Error: " + destino + " ya existe.");
+            return;
+        }
+        if (idDestino == idOrigen || idDestino == directorioActual.getId()) {
+            System.out.println("Error: no se puede mover " + origen + " a " + destino);
+            return;
+        }
+        if (directorios.buscar(carpeta, origen) != -1) {
+            System.out.println("Error: " + destino + " ya tiene algo llamado " + origen + ".");
+            return;
+        }
+        if (!directorios.agregarEntrada(carpeta, origen, idOrigen)) {
+            System.out.println("Error: no hay espacio en " + destino + ".");
+            return;
+        }
+        directorios.eliminarEntrada(directorioActual, origen);
+
+        FCB movido = sistema.getTablaFCB().leer(idOrigen);
+        if (movido.getTipo() == 2) {
+            ArrayList<EntradaDirectorio> entradas = directorios.leerEntradas(movido);
+            for (EntradaDirectorio entrada : entradas) {
+                if (entrada.getNombre().equals("..")) {
+                    entrada.setIdFCB(idDestino);
+                }
+            }
+            directorios.guardarEntradas(movido, entradas);
         }
     }
 
@@ -662,6 +773,83 @@ public class Consola {
     }
 
     /**
+     * Edita un archivo existente del directorio actual; se sale con Ctrl+X y Enter.
+     *
+     * @param partes comando y nombre del archivo.
+     * @throws IOException si falla la lectura o la escritura.
+     */
+    private void note(String[] partes) throws IOException {
+        if (partes.length < 2) {
+            System.out.println("Error: uso: note filename");
+            return;
+        }
+        String nombre = partes[1];
+        ArchivoProceso archivo = abrirArchivo(nombre, 1);
+        if (archivo == null) {
+            return;
+        }
+        try {
+            int id = archivo.getArchivo().getFcb().getId();
+            FCB fcb = sistema.getTablaFCB().leer(id);
+            String texto = new String(sistema.getAsignacion().leerContenido(fcb), StandardCharsets.UTF_8);
+            ArrayList<String> lineas = new ArrayList<>();
+            for (String linea : texto.split("\n")) {
+                if (!texto.isEmpty()) {
+                    lineas.add(linea);
+                }
+            }
+
+            mostrarLineasArchivo(nombre, lineas);
+            char teclaSalida = 24;
+            boolean editando = true;
+            while (editando && scanner.hasNextLine()) {
+                String linea = scanner.nextLine();
+                int posicion = linea.indexOf(teclaSalida);
+                if (posicion != -1) {
+                    if (posicion > 0) {
+                        lineas.add(linea.substring(0, posicion));
+                    }
+                    editando = false;
+                } else if (linea.trim().equals(":borrar")) {
+                    if (!lineas.isEmpty()) {
+                        lineas.remove(lineas.size() - 1);
+                    }
+                    mostrarLineasArchivo(nombre, lineas);
+                } else if (linea.trim().equals(":limpiar")) {
+                    lineas.clear();
+                    mostrarLineasArchivo(nombre, lineas);
+                } else {
+                    lineas.add(linea);
+                }
+            }
+
+            System.out.print("¿Guardar los cambios? (s/n): ");
+            String respuesta = "n";
+            if (scanner.hasNextLine()) {
+                respuesta = scanner.nextLine().trim();
+            }
+            if (!respuesta.equalsIgnoreCase("s")) {
+                System.out.println("Cambios descartados.");
+                return;
+            }
+            String contenido = String.join("\n", lineas);
+            if (!lineas.isEmpty()) {
+                contenido = contenido + "\n";
+            }
+            fcb = sistema.getTablaFCB().leer(id);
+            if (!sistema.getAsignacion().escribirContenido(fcb, contenido.getBytes(StandardCharsets.UTF_8))) {
+                System.out.println("Error: no hay espacio suficiente; el archivo no cambió.");
+                return;
+            }
+            fcb.setFechaModificacion(System.currentTimeMillis());
+            sistema.getTablaFCB().escribir(fcb);
+            System.out.println("Archivo guardado.");
+        } finally {
+            cerrarArchivo(archivo);
+        }
+    }
+
+    /**
      * Muestra el prompt: {@code usuario@nombreFS:ruta> } si hay disco cargado, o
      * {@code > } si no.
      *
@@ -686,7 +874,7 @@ public class Consola {
     private boolean requiereDisco(String comando) {
         return switch (comando) {
             case "useradd", "groupadd", "passwd", "su", "whoami", "pwd", "mkdir", "rm", "mv", "ls", "cd", "whereis",
-                    "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFileOpen", "viewFCB",
+                    "ln", "touch", "cat", "less", "chown", "chgrp", "chmod", "viewFilesOpen", "viewFCB",
                     "infoFS",
                     "note" ->
                 true;
@@ -962,6 +1150,21 @@ public class Consola {
         archivo.setPuntero(contenido.length);
         fcb.setFechaAcceso(System.currentTimeMillis());
         sistema.getTablaFCB().escribir(fcb);
+    }
+
+    /**
+     * Muestra el texto que se está editando en note.
+     *
+     * @param nombre nombre del archivo.
+     * @param lineas líneas del texto.
+     */
+    private void mostrarLineasArchivo(String nombre, ArrayList<String> lineas) {
+        System.out.println("--- " + nombre + " ---");
+        for (String linea : lineas) {
+            System.out.println(linea);
+        }
+        System.out.println("---");
+        System.out.println("Ctrl+X y Enter para salir; :borrar quita la última línea; :limpiar borra todo.");
     }
 
     /**
