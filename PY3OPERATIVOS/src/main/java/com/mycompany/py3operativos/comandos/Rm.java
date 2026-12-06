@@ -55,7 +55,7 @@ public class Rm implements Comando {
         }
         FCB fcb = sistema.getTablaFCB().leer(id);
         if (fcb.getTipo() == 2 && directorios.leerEntradas(fcb).size() > 2) {
-            System.out.println("Error: " + nombre + " no está vacío (use rm -R).");
+            System.out.println("Error: " + nombre + " no está vacío.");
             return;
         }
 
