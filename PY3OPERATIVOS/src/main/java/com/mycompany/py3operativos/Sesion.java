@@ -52,6 +52,26 @@ public class Sesion {
     }
 
     /**
+     * Indica si el usuario actual tiene un permiso sobre un archivo o directorio; root siempre lo tiene.
+     *
+     * @param fcb     FCB del archivo o directorio.
+     * @param permiso 4 = leer, 2 = escribir, 1 = ejecutar.
+     * @return true si tiene el permiso.
+     */
+    public boolean tienePermiso(FCB fcb, int permiso) {
+        if (usuarioActual.getUid() == 0) {
+            return true;
+        }
+        int permisos = 0;
+        if (usuarioActual.getUid() == fcb.getUid()) {
+            permisos = fcb.getPermisosDueño();
+        } else if (usuarioActual.getGid() == fcb.getGid()) {
+            permisos = fcb.getPermisosGrupo();
+        }
+        return (permisos & permiso) != 0;
+    }
+
+    /**
      * Cambia el usuario actual y lo deja en su HOME (o en la raíz si no tiene).
      *
      * @param usuario usuario que entra.
